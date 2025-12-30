@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping Cart | FOUR</title>
+    
+    <!-- Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons: Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Tailwind Configuration -->
+    <script>
+        window.tailwind = window.tailwind || {};
+        window.tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['var(--font-sans)'],
+                        display: ['var(--font-sans)'],
+                    },
+                    colors: {
+                        four: {
+                            black: '#111111',
+                            dark: '#555555',
+                            border: '#E5E5E5',
+                            bg: '#FFFFFF',
+                        },
+                        'matte-black': '#000000',
+                        'warm-white': '#FFFFFF',
+                        'soft-gray': '#C7C7C7',
+                        'muted-navy': '#2D3A45',
+                        'soft-gold': '#D9C78F',
+                    },
+                    boxShadow: {
+                        'premium': '0 20px 60px -15px rgba(10, 10, 10, 0.1), 0 8px 16px -4px rgba(10, 10, 10, 0.05)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* --- CORE UTILITIES --- */
+        :root {
+            --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: #FFFFFF;
+            color: #111111;
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            line-height: 1.5;
+            letter-spacing: -0.01em;
+            overflow-x: hidden;
+        }
+
+        /* --- HEADER SYSTEM (FIXED & ANIMATED) --- */
+        #main-header {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 50;
+            background: transparent !important;
+            border: none !important;
+            transition: all 0.3s ease;
+        }
+
+        #main-header::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-color: #FFFFFF;
+            opacity: 1; 
+            transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.4s ease;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+            z-index: 0; 
+        }
+
+        #main-header.is-top::before {
+            opacity: 0; 
+            box-shadow: none;
+        }
+
+        .header-content-wrapper {
+            position: relative;
+            z-index: 10;
+        }
+
+        #main-header .nav-text-item, #main-header .nav-icon-item {
+            color: #111111;
+            transition: color 0.3s ease;
+        }
+        
+        #main-header.is-top .nav-text-item, #main-header.is-top .nav-icon-item {
+            color: #FFFFFF !important;
+        }
+
+        #header-cart-count {
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        #main-header.is-top #header-cart-count {
+            background-color: #FFFFFF;
+            color: #111111;
+        }
+
+        .logo-wrapper {
+            position: relative;
+            width: 132px;
+            height: 36px;
+        }
+        .logo-img {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: opacity 0.3s ease;
+        }
+        
+        .logo-black { opacity: 1; }
+        .logo-white { opacity: 0; }
+
+        #main-header.is-top .logo-black { opacity: 0; }
+        #main-header.is-top .logo-white { opacity: 1; }
+
+        @media (min-width: 1024px) {
+            .logo-wrapper { height: 32px; }
+        }
+
+        /* --- HERO & COMPONENTS --- */
+        .hero-full-bleed {
+            width: 100vw;
+            height: 480px;
+            position: relative;
+            overflow: hidden;
+            background-color: #111;
+        }
+        .hero-full-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 1s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        .hero-full-bleed:hover .hero-full-img { transform: scale(1.02); }
+        @media (max-width: 768px) { .hero-full-bleed { height: 260px; } }
+
+        .loader {
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #111111;
+            border-radius: 50%;
+            width: 16px; height: 16px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .fade-out-slide { animation: fadeOutSlide 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        @keyframes fadeOutSlide {
+            0% { opacity: 1; transform: translateX(0); max-height: 200px; margin-bottom: 1.5rem; }
+            50% { opacity: 0; transform: translateX(-20px); }
+            100% { opacity: 0; transform: translateX(-20px); max-height: 0; margin-bottom: 0; padding: 0; border: none; }
+        }
+
+        /* --- SHIPPING SYSTEM STYLES --- */
+        .shipping-card {
+            border: 1px solid #E5E5E5;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .shipping-card:hover {
+            border-color: #999;
+            background-color: #FAFAFA;
+        }
+        .shipping-card.selected {
+            border-color: #111;
+            background-color: #FFFFFF;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            position: relative;
+        }
+        /* Small indicator for selected state */
+        .shipping-card.selected::before {
+            content: '';
+            position: absolute;
+            left: 0; top: 0; bottom: 0;
+            width: 3px;
+            background-color: #111;
+            border-top-left-radius: 4px;
+            border-bottom-left-radius: 4px;
+        }
+        
+        /* Custom Select Styling */
+        .custom-select-wrapper {
+            position: relative;
+        }
+        .custom-select-wrapper::after {
+            content: '';
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 10px;
+            height: 10px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111111' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: contain;
+            pointer-events: none;
+        }
+
+        /* Footer */
+        .four-footer { background: linear-gradient(180deg, #0A0A0A 0%, #050505 100%); color: #FFFFFF; }
+        .four-footer h3, .four-footer h4, .four-footer p, .four-footer span, .four-footer a { color: #FFFFFF !important; }
+        .four-footer a:hover { opacity: 0.8; }
+        .footer-benefits-wrap { display: flex; align-items: center; justify-content: center; padding: 22px 0 18px; width: 100%; }
+        #footerBenefits.footer-benefits-grid { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; column-gap: 54px; place-items: center; }
+        #footerBenefits .benefit-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+        #footerBenefits img { width: 38px; height: 38px; object-fit: contain; filter: brightness(0) invert(1); opacity: .95; }
+        #footerBenefits span { font-size: 16px; font-weight: 600; line-height: 1.2; opacity: .95; }
+        footer .footer-divider { width: 100%; max-width: 80rem; margin: 0 auto 22px auto; height: 1px; background: rgba(255,255,255,0.18); }
+        .social-strip { display: inline-flex; border: 1px solid rgba(255,255,255,0.28); height: 46px; overflow: hidden; margin-top: 24px; }
+        .social-cell { width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; transition: background-color 0.2s ease; border-left: 1px solid rgba(255,255,255,0.28); }
+        .social-cell:first-child { border-left: none; }
+        .social-cell:hover { background-color: rgba(255,255,255,0.1); }
+        .social-img { width: 18px; height: 18px; object-fit: contain; filter: brightness(0) invert(1); opacity: 0.95; }
+        @media (max-width: 640px) { #footerBenefits.footer-benefits-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 34px; row-gap: 22px; } .footer-benefits-wrap { padding: 20px 0 18px; } footer .footer-divider { margin-bottom: 22px; } }
+        /* Signup */
+        .signup-wrap { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid rgba(0,0,0,0.18); height: 46px; padding: 6px; width: 100%; margin-top: 18px; }
+        .signup-wrap:hover { border-color: rgba(0,0,0,0.30); box-shadow: 0 0 0 2px rgba(255,255,255,0.10); }
+        .signup-input { flex: 1; height: 100%; border: none; outline: none; background: transparent; padding: 0 10px; font-size: 14px; color: #111; min-width: 0; }
+        .signup-btn { height: 34px; padding: 0 18px; border: 1px solid #000; background: #000; color: #fff !important; font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; transition: all 0.2s; }
+        .signup-btn:hover { background: #fff; color: #000 !important; border-color: #000; box-shadow: 0 6px 16px rgba(0,0,0,0.14); }
+        .consent-row { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; font-size: 12px; color: rgba(255,255,255,0.85); cursor: pointer; }
+        .consent-row input { margin-top: 2px; }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- 1️⃣ HEADER -->
+    <header id="main-header" class="fixed top-0 left-0 right-0 z-40 sticky-header is-top">
+        <div class="header-content-wrapper max-w-7xl mx-auto px-6 flex justify-between items-center h-20">
+            <!-- Left Side: Logo Only -->
+            <div class="flex items-center h-full">
+                <a href="#" class="logo-wrapper flex items-center shrink-0 transition-opacity duration-300 hover:opacity-80">
+                    <img src="https://i.imgur.com/y7XFmxd.png" alt="FOUR" class="logo-img logo-white">
+                    <img src="https://i.imgur.com/5GZCy1g.png" alt="FOUR" class="logo-img logo-black">
+                </a>
+            </div>
+
+            <!-- Right Side: Headline Text & Cart Icon -->
+            <div class="flex items-center gap-5">
+                <span class="nav-text-item text-sm font-bold tracking-[0.15em] uppercase hidden sm:block">Shopping Cart</span>
+                <div class="relative cursor-pointer hover:opacity-70 transition-opacity">
+                    <i data-lucide="shopping-bag" class="nav-icon-item w-6 h-6"></i>
+                    <span id="header-cart-count" class="absolute -top-1 -right-1 bg-black text-white text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full">3</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-grow w-full bg-white">
+        
+        <!-- 🟢 1. FULL BLEED HERO BANNER -->
+        <section class="hero-full-bleed">
+            <img 
+                src="https://placehold.co/2400x700/111111/FFFFFF?text=FOUR+Promo+Banner" 
+                alt="FOUR Promotional Banner" 
+                class="hero-full-img"
+                loading="lazy"
+            >
+        </section>
+
+        <!-- 🟢 2. HEADING SECTION -->
+        <section class="max-w-7xl mx-auto px-6 mt-12 mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold mb-3 tracking-tight text-black">Shopping Cart</h1>
+            <p class="text-four-dark font-light text-lg">Review your selected products before checkout.</p>
+        </section>
+
+        <!-- 3️⃣ MAIN CART CONTENT -->
+        <div class="max-w-7xl mx-auto px-6 pb-20">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 relative">
+                
+                <!-- LEFT - ITEMS -->
+                <div class="lg:col-span-8 space-y-6" id="cart-container">
+                    <div class="animate-pulse space-y-4">
+                        <div class="h-40 bg-gray-50 rounded-xl"></div>
+                        <div class="h-40 bg-gray-50 rounded-xl"></div>
+                    </div>
+                </div>
+
+                <!-- RIGHT - SUMMARY WITH SHIPPING SYSTEM -->
+                <div class="lg:col-span-4">
+                    <div class="sticky top-28 bg-white border border-four-border rounded-xl p-8 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
+                        <h2 class="text-xl font-bold mb-6 tracking-tight">Order Summary</h2>
+                        
+                        <!-- Cost Line Items -->
+                        <div class="space-y-4 text-sm mb-6">
+                            <div class="flex justify-between text-four-dark">
+                                <span>Subtotal</span>
+                                <span class="font-medium text-black" id="summary-subtotal">$0.00</span>
+                            </div>
+                            <div class="flex justify-between text-four-dark">
+                                <span>Tax (Estimated)</span>
+                                <span class="font-medium text-black" id="summary-tax">$0.00</span>
+                            </div>
+                            <!-- Dynamic Shipping Text Line (Updated by JS) -->
+                            <div class="flex justify-between text-four-dark">
+                                <span>Shipping</span>
+                                <span class="font-medium text-black" id="summary-shipping">Select Country</span>
+                            </div>
+                        </div>
+
+                        <!-- 🌍 NEW INTERNATIONAL SHIPPING SELECTOR -->
+                        <div class="mb-8 pt-6 border-t border-dashed border-four-border">
+                            <label for="country-selector" class="block text-xs font-bold uppercase tracking-wider text-four-dark mb-3">Shipping Destination</label>
+                            
+                            <!-- Country Dropdown -->
+                            <div class="custom-select-wrapper mb-4">
+                                <select id="country-selector" onchange="renderShippingMethods(this.value)" class="w-full h-11 pl-3 pr-8 bg-white border border-four-border rounded-lg text-sm font-medium text-black focus:border-black focus:ring-0 outline-none transition-colors appearance-none cursor-pointer">
+                                    <option value="" disabled selected>Select destination country</option>
+                                    <option value="US">United States</option>
+                                    <option value="GB">United Kingdom</option>
+                                    <option value="DE">Germany</option>
+                                    <option value="FR">France</option>
+                                    <option value="JP">Japan</option>
+                                    <option value="SG">Singapore</option>
+                                    <option value="ID">Indonesia</option>
+                                    <option value="AU">Australia</option>
+                                    <option value="DEFAULT">Other / International</option>
+                                </select>
+                            </div>
+
+                            <!-- Shipping Method Cards Container -->
+                            <div id="shipping-methods-container" class="space-y-3">
+                                <!-- Cards injected via JS -->
+                                <div class="text-xs text-gray-400 italic py-2">Select a country to view shipping rates.</div>
+                            </div>
+
+                            <!-- Trust Signal -->
+                            <div class="mt-4 flex items-start gap-2 text-[10px] text-gray-500 leading-tight bg-gray-50 p-2.5 rounded-md">
+                                <i data-lucide="shield-check" class="w-3.5 h-3.5 flex-shrink-0 text-black mt-0.5"></i>
+                                <span>All international shipments are fully tracked and insured. Customs duties included.</span>
+                            </div>
+                        </div>
+
+                        <!-- Divider -->
+                        <div class="w-full h-px bg-four-border mb-6"></div>
+
+                        <!-- Total -->
+                        <div class="flex justify-between items-center mb-8">
+                            <span class="text-lg font-bold">Total</span>
+                            <span class="text-2xl font-bold tracking-tight" id="summary-total">$0.00</span>
+                        </div>
+
+                        <button id="pay-button" onclick="handleCheckout()" class="w-full bg-black text-white h-14 rounded-lg font-medium hover:bg-gray-800 transition-colors duration-200 flex items-center justify-center gap-2 text-base shadow-lg shadow-gray-200">
+                            Checkout Securely
+                        </button>
+
+                        <button class="w-full mt-4 h-12 bg-white text-black border border-four-border rounded-lg font-medium hover:border-black transition-colors duration-200 text-sm">
+                            Continue Shopping
+                        </button>
+
+                        <div class="mt-6 flex items-center justify-center gap-2 text-xs text-four-dark opacity-60">
+                            <i data-lucide="globe" class="w-3 h-3"></i>
+                            <span>Global Fulfillment Center</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="four-footer pt-0 pb-8 mt-0">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-0">
+            <div class="footer-benefits-wrap">
+                <div id="footerBenefits" class="footer-benefits-grid">
+                    <div class="benefit-item"><img src="https://i.imgur.com/h2xh4bU.png" alt="Fast Shipping"><span>Fast Shipping</span></div>
+                    <div class="benefit-item"><img src="https://i.imgur.com/2kvmPGo.png" alt="30-Day Money-Back"><span>30-Day Money-Back</span></div>
+                    <div class="benefit-item"><img src="https://i.imgur.com/ARYPTBw.png" alt="2-Year Warranty"><span>2-Year Warranty</span></div>
+                    <div class="benefit-item"><img src="https://i.imgur.com/Nmf7CcC.png" alt="5 Star Service"><span>5 Star Service</span></div>
+                </div>
+            </div>
+            <div class="footer-divider" aria-hidden="true"></div>
+            <div class="grid grid-cols-1 lg:grid-cols-6 gap-10 lg:gap-16 pb-16 border-b border-soft-gray/20 pt-8">
+                <div class="lg:col-span-2">
+                    <h3 class="font-display text-3xl font-bold mb-4">Design That Organizes Life.</h3>
+                    <p class="text-sm mb-6">Get exclusive updates, product launches, special offers, and expert tips delivered straight to your inbox</p>
+                    <form class="signup-form" action="#" method="post">
+                        <div class="signup-wrap">
+                            <input class="signup-input" type="email" placeholder="Enter your email address" name="email" required>
+                            <button class="signup-btn" type="submit">Sign up</button>
+                        </div>
+                        <label class="consent-row">
+                            <input type="checkbox" class="form-checkbox bg-muted-navy border-soft-gray rounded text-soft-gold" required>
+                            <span>I agree to receive FOUR news, offers, and product updates via email.</span>
+                        </label>
+                    </form>
+                    <div class="social-strip">
+                        <a href="#" class="social-cell"><img src="https://i.imgur.com/3s9G8Go.png" class="social-img" alt="Facebook"></a>
+                        <a href="#" class="social-cell"><img src="https://i.imgur.com/cGS0kEI.png" class="social-img" alt="Instagram"></a>
+                        <a href="#" class="social-cell"><img src="https://i.imgur.com/BmvenkY.png" class="social-img" alt="TikTok"></a>
+                        <a href="#" class="social-cell"><img src="https://i.imgur.com/1gESkfk.png" class="social-img" alt="X"></a>
+                    </div>
+                </div>
+                <div><h4 class="text-sm font-semibold tracking-wider mb-4">Product</h4><ul class="space-y-2 text-sm font-light"><li><a href="#">Wireless Chargers</a></li></ul></div>
+                <div><h4 class="text-sm font-semibold tracking-wider mb-4">Series</h4><ul class="space-y-2 text-sm font-light"><li><a href="#">MagCore Series</a></li></ul></div>
+                <div><h4 class="text-sm font-semibold tracking-wider mb-4">Company</h4><ul class="space-y-2 text-sm font-light"><li><a href="#">About FOUR</a></li><li><a href="#">Contact</a></li></ul></div>
+                <div><h4 class="text-sm font-semibold tracking-wider mb-4">Support</h4><ul class="space-y-2 text-sm font-light"><li><a href="#">Support Center</a></li><li><a href="#">Warranty</a></li></ul></div>
+            </div>
+            <div class="flex flex-col sm:flex-row justify-between items-center pt-8 text-sm">
+                <p class="mb-4 sm:mb-0">© 2025 FOUR. All rights reserved. | <a href="#" class="transition duration-150">Privacy Policy</a></p>
+                <div class="hidden sm:block"></div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        const header = document.getElementById('main-header');
+        
+        const handleScroll = () => {
+            const scrollY = window.scrollY;
+            const isTop = scrollY <= 10;
+            if (isTop) {
+                header.classList.add('is-top');
+            } else {
+                header.classList.remove('is-top');
+            }
+        };
+
+        window.addEventListener('scroll', handleScroll);
+        handleScroll();
+
+        // --- SHIPPING DATA & LOGIC ---
+        const shippingRates = {
+            "US": [
+                { id: "dhl-exp-us", carrier: "DHL Express", cost: 35, eta: "3–5 business days", badges: ["Tracked"] },
+                { id: "fedex-prio-us", carrier: "FedEx Priority", cost: 28, eta: "5–7 business days", badges: ["Insured"] },
+                { id: "economy-us", carrier: "Economy Intl", cost: 18, eta: "8–14 business days", badges: [] }
+            ],
+            "GB": [
+                { id: "dhl-eu", carrier: "DHL Express EU", cost: 32, eta: "4–6 business days", badges: ["Tracked", "Insured"] },
+                { id: "royal-mail", carrier: "Royal Mail Tracked", cost: 20, eta: "7–10 business days", badges: [] }
+            ],
+            "EU": [ // Fallback for DE, FR if not specific
+                { id: "dhl-eu", carrier: "DHL Express EU", cost: 32, eta: "4–6 business days", badges: ["Tracked"] }
+            ],
+            "ID": [
+                { id: "dhl-id", carrier: "DHL Express", cost: 25, eta: "3–5 business days", badges: ["Tracked"] },
+                { id: "jne-intl", carrier: "JNE International", cost: 12, eta: "7–14 business days", badges: [] }
+            ],
+            "DEFAULT": [
+                { id: "dhl-global", carrier: "DHL Global", cost: 45, eta: "5–10 business days", badges: ["Tracked", "Insured"] }
+            ]
+        };
+
+        // State
+        let currentShippingCost = 0;
+        let currentShippingMethod = null;
+
+        // Render Cards Based on Country
+        function renderShippingMethods(countryCode) {
+            const container = document.getElementById('shipping-methods-container');
+            container.innerHTML = ''; // Clear current
+
+            let methods = shippingRates[countryCode];
+            // Simple mapping for EU countries to use EU rate if specific not found
+            if (!methods && ["DE", "FR"].includes(countryCode)) {
+                methods = shippingRates["EU"];
+            }
+            if (!methods) {
+                methods = shippingRates["DEFAULT"];
+            }
+
+            // Reset selection state
+            currentShippingCost = 0;
+            currentShippingMethod = null;
+            updateSummary(); // Resets total to 0 shipping
+
+            // Generate HTML
+            methods.forEach((method, index) => {
+                const isSelected = index === 0; // Auto-select first option? Let's force user to click or auto-select first. 
+                // Let's NOT auto-select to force user interaction, OR auto-select first for better UX. 
+                // Premium UX usually defaults to best option. Let's auto select first.
+                
+                if (index === 0) {
+                    currentShippingCost = method.cost;
+                    currentShippingMethod = method;
+                }
+
+                const card = document.createElement('div');
+                card.className = `shipping-card w-full p-4 rounded-lg cursor-pointer flex justify-between items-center group ${index === 0 ? 'selected' : ''}`;
+                card.onclick = () => selectShippingMethod(card, method);
+                
+                // Badges HTML
+                let badgesHtml = '';
+                method.badges.forEach(b => {
+                    badgesHtml += `<span class="inline-block px-1.5 py-0.5 ml-2 text-[10px] uppercase font-bold tracking-wide bg-gray-100 text-gray-600 rounded-sm">${b}</span>`;
+                });
+
+                card.innerHTML = `
+                    <div class="flex flex-col">
+                        <div class="flex items-center">
+                            <span class="font-bold text-sm text-black">${method.carrier}</span>
+                            ${badgesHtml}
+                        </div>
+                        <span class="text-xs text-gray-500 mt-1">${method.eta}</span>
+                    </div>
+                    <div class="text-sm font-bold text-black">${formatMoney(method.cost)}</div>
+                `;
+                container.appendChild(card);
+            });
+
+            updateSummary();
+        }
+
+        // Handle Card Selection
+        function selectShippingMethod(cardElement, method) {
+            // UI Update
+            document.querySelectorAll('.shipping-card').forEach(c => c.classList.remove('selected'));
+            cardElement.classList.add('selected');
+
+            // Logic Update
+            currentShippingCost = method.cost;
+            currentShippingMethod = method;
+            updateSummary();
+        }
+
+
+        // --- EXISTING CART LOGIC ---
+        let cartData = [
+            { id: 101, name: "FOUR Smartphone Pro", variant: "Obsidian Black • 256GB", price: 999.00, qty: 1, image: "https://placehold.co/400x400/f5f5f5/111111?text=Phone+Pro" },
+            { id: 102, name: "FOUR Watch Series", variant: "Titanium • 42mm", price: 499.00, qty: 1, image: "https://placehold.co/400x400/f5f5f5/111111?text=Watch+Series" },
+            { id: 103, name: "FOUR Earbuds", variant: "Ceramic White • Noise Cancellation", price: 199.00, qty: 2, image: "https://placehold.co/400x400/f5f5f5/111111?text=Earbuds" }
+        ];
+
+        const TAX_RATE = 0.08; 
+        // Removed hardcoded SHIPPING_COST
+
+        const cartContainer = document.getElementById('cart-container');
+        const summarySubtotal = document.getElementById('summary-subtotal');
+        const summaryTax = document.getElementById('summary-tax');
+        const summaryShipping = document.getElementById('summary-shipping');
+        const summaryTotal = document.getElementById('summary-total');
+        const headerCount = document.getElementById('header-cart-count');
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            renderCart();
+        });
+
+        const formatMoney = (amount) => {
+            return '$' + amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        };
+
+        function renderCart() {
+            cartContainer.innerHTML = '';
+            if (cartData.length === 0) {
+                renderEmptyState();
+                updateSummary();
+                return;
+            }
+            cartData.forEach(item => {
+                const itemTotal = item.price * item.qty;
+                const itemHTML = `
+                    <div class="group relative flex flex-col sm:flex-row items-center gap-6 bg-white border border-four-border rounded-xl p-5 hover:shadow-md transition-shadow duration-300" id="item-${item.id}">
+                        <div class="w-full sm:w-28 sm:h-28 aspect-square bg-gray-50 rounded-lg overflow-hidden flex-shrink-0 border border-four-border">
+                            <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
+                        </div>
+                        <div class="flex-grow w-full text-center sm:text-left">
+                            <h3 class="font-bold text-lg text-black leading-snug">${item.name}</h3>
+                            <p class="text-sm text-four-dark mt-1">${item.variant}</p>
+                            <p class="text-sm font-medium text-black mt-2 sm:hidden">${formatMoney(item.price)} each</p>
+                        </div>
+                        <div class="flex flex-col sm:items-end items-center gap-4 w-full sm:w-auto">
+                            <div class="hidden sm:block text-right">
+                                <span class="block font-bold text-lg">${formatMoney(itemTotal)}</span>
+                                ${item.qty > 1 ? `<span class="text-xs text-four-dark">${formatMoney(item.price)} each</span>` : ''}
+                            </div>
+                            <div class="flex items-center gap-4">
+                                <div class="flex items-center border border-four-border rounded-lg overflow-hidden h-9">
+                                    <button onclick="updateQty(${item.id}, -1)" class="w-9 h-full flex items-center justify-center hover:bg-gray-100 transition-colors text-four-dark"><i data-lucide="minus" class="w-3 h-3"></i></button>
+                                    <input type="number" readonly value="${item.qty}" class="w-10 text-center text-sm font-medium text-black outline-none h-full bg-white">
+                                    <button onclick="updateQty(${item.id}, 1)" class="w-9 h-full flex items-center justify-center hover:bg-gray-100 transition-colors text-four-dark"><i data-lucide="plus" class="w-3 h-3"></i></button>
+                                </div>
+                                <button onclick="removeItem(${item.id})" class="text-four-dark hover:text-red-600 transition-colors p-2 rounded-full hover:bg-gray-50" title="Remove Item"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                cartContainer.insertAdjacentHTML('beforeend', itemHTML);
+            });
+            lucide.createIcons();
+            updateSummary();
+        }
+
+        function renderEmptyState() {
+            cartContainer.innerHTML = `
+                <div class="flex flex-col items-center justify-center py-16 text-center border border-dashed border-four-border rounded-xl">
+                    <div class="bg-gray-50 p-4 rounded-full mb-4"><i data-lucide="shopping-cart" class="w-8 h-8 text-four-dark"></i></div>
+                    <h3 class="text-xl font-bold text-black">Your cart is empty</h3>
+                    <p class="text-four-dark mt-2 mb-6 max-w-xs">Looks like you haven't added any premium hardware to your cart yet.</p>
+                    <a href="#" class="inline-flex items-center justify-center h-10 px-6 bg-black text-white rounded-lg font-medium hover:bg-gray-800 transition-colors">Browse Products</a>
+                </div>
+            `;
+            document.getElementById('pay-button').disabled = true;
+            document.getElementById('pay-button').classList.add('opacity-50', 'cursor-not-allowed');
+        }
+
+        function updateQty(id, change) {
+            const index = cartData.findIndex(item => item.id === id);
+            if (index !== -1) {
+                const newQty = cartData[index].qty + change;
+                if (newQty >= 1 && newQty <= 10) { cartData[index].qty = newQty; renderCart(); }
+            }
+        }
+
+        function removeItem(id) {
+            const itemElement = document.getElementById(`item-${id}`);
+            if (itemElement) {
+                itemElement.classList.add('fade-out-slide');
+                setTimeout(() => { cartData = cartData.filter(item => item.id !== id); renderCart(); }, 400);
+            }
+        }
+
+        function updateSummary() {
+            const subtotal = cartData.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const tax = subtotal * TAX_RATE;
+            // Use global selected cost
+            const total = subtotal + tax + currentShippingCost;
+            
+            const totalItems = cartData.reduce((sum, item) => sum + item.qty, 0);
+            summarySubtotal.innerText = formatMoney(subtotal);
+            summaryTax.innerText = formatMoney(tax);
+            
+            // Update Shipping Text UI
+            if (currentShippingCost > 0) {
+                summaryShipping.innerText = formatMoney(currentShippingCost);
+                summaryShipping.classList.add('text-black', 'font-bold');
+                summaryShipping.classList.remove('text-four-dark');
+            } else {
+                // If country selected but no cost (unlikely with this logic, but safe)
+                const countryVal = document.getElementById('country-selector').value;
+                summaryShipping.innerText = countryVal ? "Calculating..." : "Select Country";
+                summaryShipping.classList.remove('text-black', 'font-bold');
+            }
+
+            summaryTotal.innerText = formatMoney(total);
+            headerCount.innerText = totalItems;
+            if(totalItems === 0) headerCount.style.display = 'none';
+        }
+
+        function handleCheckout() {
+            if (cartData.length === 0) return;
+            
+            // Validation: Must select country/shipping
+            if (!currentShippingMethod) {
+                alert("Please select a shipping destination.");
+                document.getElementById('country-selector').focus();
+                return;
+            }
+
+            const btn = document.getElementById('pay-button');
+            const originalContent = btn.innerHTML;
+            btn.innerHTML = `<span class="loader mr-2"></span> Processing...`;
+            btn.disabled = true;
+            
+            const orderData = {
+                order_id: 'FOUR-' + Date.now(),
+                // MIDTRANS RULE: Total must include shipping
+                gross_amount: parseFloat(summaryTotal.innerText.replace('$','').replace(',','')),
+                customer_details: { first_name: "Guest", email: "guest@example.com" },
+                item_details: cartData.map(item => ({ id: item.id, price: item.price, quantity: item.qty, name: item.name })),
+                // Add shipping as a line item context or separate field depending on backend
+                shipping_details: {
+                    carrier: currentShippingMethod.carrier,
+                    cost: currentShippingMethod.cost,
+                    eta: currentShippingMethod.eta
+                }
+            };
+            console.log("PAYMENT GATEWAY PAYLOAD:", orderData);
+            setTimeout(() => {
+                alert(`Redirecting to Payment Gateway...\nOrder Total: ${formatMoney(orderData.gross_amount)}\nCarrier: ${currentShippingMethod.carrier}`);
+                btn.innerHTML = originalContent;
+                btn.disabled = false;
+            }, 1500);
+        }
+    </script>
+</body>
+</html>
